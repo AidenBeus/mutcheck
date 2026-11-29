@@ -20,7 +20,7 @@ type Config struct {
 }
 
 type App struct {
-	runner execution.GoTestRunner
+	runner execution.TestRunner
 }
 
 func New() App { return App{runner: execution.GoTestRunner{}} }

@@ -1,9 +1,11 @@
 package execution
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestCopyProjectExcludesSecretsAndPreservesOriginal(t *testing.T) {
@@ -30,6 +32,18 @@ func TestCopyProjectExcludesSecretsAndPreservesOriginal(t *testing.T) {
 	contents, err := os.ReadFile(filepath.Join(project, "main.go"))
 	if err != nil || string(contents) != "package sample\n" {
 		t.Fatalf("original changed: %q, %v", contents, err)
+	}
+}
+
+func TestGoTestRunnerHonorsTimeout(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	run, err := (GoTestRunner{}).Run(ctx, filepath.Join("testdata", "slow"), "./...")
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if !run.TimedOut {
+		t.Fatalf("Run() = %#v; want timed out", run)
 	}
 }
 
