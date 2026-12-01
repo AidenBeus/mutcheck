@@ -130,3 +130,9 @@ jobs:
 ```
 
 The workflow checks out the caller repository, installs the versioned CLI, writes a compact mutation summary to the GitHub Actions run page, and uploads a sanitized JSON report. The job summary includes counts and up to ten surviving mutations; it never includes source context or raw test output. It uses read-only repository permissions and accepts no secrets.
+
+### Successful consumer workflow
+
+The reusable workflow was validated from a separate consumer repository. Its boundary-value test killed the generated `>=` to `>` mutation, producing a 100% score and a downloadable JSON artifact.
+
+![GitHub Actions job summary showing a 100% mutation score](docs/images/github-actions-summary.png)

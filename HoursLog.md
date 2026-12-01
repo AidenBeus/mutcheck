@@ -7,3 +7,4 @@
 | 2026-11-29 | Testing and validation. | 2 |
 | 2026-11-30 | ReadMe updates. | 1 |
 | 2026-11-30 | V1 tags and Github workflow prep. | 1 |
+| 2026-11-30 | Tested calling workflow from another repo. Fixed some bugs. | 2 |
