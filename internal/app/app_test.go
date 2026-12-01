@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aiden/mutcheck/internal/domain"
-	"github.com/aiden/mutcheck/internal/execution"
-	"github.com/aiden/mutcheck/internal/mutation"
+	"github.com/AidenBeus/mutcheck/internal/domain"
+	"github.com/AidenBeus/mutcheck/internal/execution"
+	"github.com/AidenBeus/mutcheck/internal/mutation"
 )
 
 func TestRunClassifiesKilledAndSurvivingMutants(t *testing.T) {

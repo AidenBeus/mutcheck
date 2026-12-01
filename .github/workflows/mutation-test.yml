@@ -32,7 +32,7 @@ jobs:
         with:
           go-version: stable
       - name: Install mutcheck
-        run: go install github.com/aiden/mutcheck/cmd/mutcheck@v1
+        run: go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1
       - name: Run mutation testing
         env:
           MUTCHECK_SOURCE: ${{ inputs.source }}

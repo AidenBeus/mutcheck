@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aiden/mutcheck/internal/domain"
+	"github.com/AidenBeus/mutcheck/internal/domain"
 )
 
 func TestPrintTerminalShowsScoreBarAndSurvivorsByDefault(t *testing.T) {

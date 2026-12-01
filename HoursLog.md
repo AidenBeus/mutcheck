@@ -6,3 +6,4 @@
 | 2026-11-28 | Added failure-path tests and improved test-process cleanup with Windows Job Objects, cross-platform process-tree handling, and review-driven safety fixes. | 2 |
 | 2026-11-29 | Testing and validation. | 2 |
 | 2026-11-30 | ReadMe updates. | 1 |
+| 2026-11-30 | V1 tags and Github workflow prep. | 1 |

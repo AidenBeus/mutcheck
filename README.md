@@ -31,7 +31,7 @@ go run ./cmd/mutcheck run `
 Once released, install a versioned copy and use it from any Go module:
 
 ```powershell
-go install github.com/aiden/mutcheck/cmd/mutcheck@v1
+go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1
 mutcheck run --project C:\code\orders-service --source internal\pricing\discount.go --packages ./internal/pricing --timeout 20s --report mutation-report.json
 ```
 
@@ -110,7 +110,7 @@ Timed-out or canceled test runs are terminated as a process tree: Windows uses a
 
 ## GitHub Actions
 
-After publishing this repository at `github.com/aiden/mutcheck` and tagging a `v1` release, another repository can call the reusable workflow:
+After publishing this repository at `github.com/AidenBeus/mutcheck` and tagging a semantic release such as `v1.0.1`, another repository can call the reusable workflow:
 
 ```yaml
 name: Mutation testing
@@ -122,7 +122,7 @@ permissions:
 
 jobs:
   mutation-test:
-    uses: aiden/mutcheck/.github/workflows/mutation-test.yml@v1
+    uses: AidenBeus/mutcheck/.github/workflows/mutation-test.yml@v1.0.1
     with:
       source: internal/pricing/discount.go
       packages: ./internal/pricing

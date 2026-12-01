@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/aiden/mutcheck/internal/domain"
+	"github.com/AidenBeus/mutcheck/internal/domain"
 )
 
 const (

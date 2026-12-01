@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/aiden/mutcheck/internal/app"
-	"github.com/aiden/mutcheck/internal/report"
+	"github.com/AidenBeus/mutcheck/internal/app"
+	"github.com/AidenBeus/mutcheck/internal/report"
 )
 
 func main() {

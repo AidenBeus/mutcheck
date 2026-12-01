@@ -1,4 +1,4 @@
-module github.com/aiden/mutcheck
+module github.com/AidenBeus/mutcheck
 
 go 1.24.0
 

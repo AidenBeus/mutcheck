@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/aiden/mutcheck/internal/domain"
+	"github.com/AidenBeus/mutcheck/internal/domain"
 )
 
 // Discover returns supported, single-node mutation candidates in AST traversal order.
