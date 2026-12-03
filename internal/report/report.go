@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/AidenBeus/mutcheck/internal/domain"
@@ -36,7 +37,7 @@ func PrintTerminal(writer io.Writer, summary domain.Summary, options Options) {
 	fmt.Fprintln(writer, strings.Repeat("=", 24))
 	fmt.Fprintf(writer, "Source: %s    Packages: %s\n\n", summary.SourcePath, summary.PackagePattern)
 	if score, ok := summary.Score(); ok {
-		fmt.Fprintf(writer, "Mutation score: %5.1f%% [%s]\n", score, scoreBar(score))
+		fmt.Fprintf(writer, "Mutation score: %s%% [%s]\n", formatScore(score), scoreBar(score))
 	} else {
 		fmt.Fprintln(writer, "Mutation score: N/A (no killed or survived mutants)")
 	}
@@ -229,7 +230,7 @@ func ReadJSON(path string) (domain.Summary, error) {
 func WriteGitHubSummary(writer io.Writer, summary domain.Summary) {
 	fmt.Fprintln(writer, "## Mutation Testing")
 	if score, ok := summary.Score(); ok {
-		fmt.Fprintf(writer, "**Mutation score:** %.1f%%\n\n", score)
+		fmt.Fprintf(writer, "**Mutation score:** %s%%\n\n", formatScore(score))
 	} else {
 		fmt.Fprintln(writer, "**Mutation score:** N/A (no killed or survived mutants)")
 		fmt.Fprintln(writer)
@@ -259,6 +260,10 @@ func WriteGitHubSummary(writer io.Writer, summary domain.Summary) {
 	if remaining := len(survivors) - limit; remaining > 0 {
 		fmt.Fprintf(writer, "\n_And %d additional surviving mutation(s); see the JSON artifact for the complete list._\n", remaining)
 	}
+}
+
+func formatScore(score float64) string {
+	return strconv.FormatFloat(score, 'f', -1, 64)
 }
 
 func markdownCode(value string) string {

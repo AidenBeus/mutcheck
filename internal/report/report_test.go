@@ -13,7 +13,7 @@ func TestPrintTerminalShowsScoreBarAndSurvivorsByDefault(t *testing.T) {
 	var output strings.Builder
 	PrintTerminal(&output, summary, Options{})
 	text := output.String()
-	for _, expected := range []string{"Mutation score:  50.0% [##########----------]", "Outcome", "SURVIVED", "M002", "age.go:4:12", ">= -> >", "Source context", "- return age >= 18", "+ return age > 18"} {
+	for _, expected := range []string{"Mutation score: 50% [##########----------]", "Outcome", "SURVIVED", "M002", "age.go:4:12", ">= -> >", "Source context", "- return age >= 18", "+ return age > 18"} {
 		if !strings.Contains(text, expected) {
 			t.Errorf("output does not contain %q:\n%s", expected, text)
 		}
@@ -37,7 +37,7 @@ func TestWriteGitHubSummaryIsBoundedAndExcludesSourceContext(t *testing.T) {
 	var output strings.Builder
 	WriteGitHubSummary(&output, sampleSummary())
 	text := output.String()
-	for _, expected := range []string{"## Mutation Testing", "**Mutation score:** 50.0%", "| 1 | 1 | 0 | 0 | 0 |", "<code>M002</code>", "<code>age.go:4</code>", "<code>&gt;=</code> → <code>&gt;</code>"} {
+	for _, expected := range []string{"## Mutation Testing", "**Mutation score:** 50%", "| 1 | 1 | 0 | 0 | 0 |", "<code>M002</code>", "<code>age.go:4</code>", "<code>&gt;=</code> → <code>&gt;</code>"} {
 		if !strings.Contains(text, expected) {
 			t.Errorf("GitHub summary does not contain %q:\n%s", expected, text)
 		}
@@ -66,6 +66,31 @@ func TestScoreBarBoundsScore(t *testing.T) {
 	}
 	if scoreBar(101) != "####################" {
 		t.Fatalf("large score bar = %q", scoreBar(101))
+	}
+}
+
+func TestScoreDisplaysWithGateRelevantPrecision(t *testing.T) {
+	summary := domain.Summary{Results: []domain.Result{
+		{Status: domain.StatusKilled},
+		{Status: domain.StatusSurvived},
+		{Status: domain.StatusSurvived},
+	}}
+	_, ok := summary.Score()
+	if !ok {
+		t.Fatal("summary score is unavailable")
+	}
+	wantScore := "33.33333333333333%"
+
+	var terminal strings.Builder
+	PrintTerminal(&terminal, summary, Options{})
+	if !strings.Contains(terminal.String(), "Mutation score: "+wantScore) {
+		t.Fatalf("terminal output = %q, want it to contain %q", terminal.String(), wantScore)
+	}
+
+	var github strings.Builder
+	WriteGitHubSummary(&github, summary)
+	if !strings.Contains(github.String(), "**Mutation score:** "+wantScore) {
+		t.Fatalf("GitHub summary = %q, want it to contain %q", github.String(), wantScore)
 	}
 }
 

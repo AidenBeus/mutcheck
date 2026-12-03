@@ -31,11 +31,17 @@ go run ./cmd/mutcheck run `
 Once released, install a versioned copy and use it from any Go module:
 
 ```powershell
-go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1
+go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.1.0
 mutcheck run --project C:\code\orders-service --source internal\pricing\discount.go --packages ./internal/pricing --timeout 20s --report mutation-report.json
 ```
 
 `--source` must be a `.go` file inside the selected project. `--packages` is passed as one Go package pattern; it defaults to `./...`.
+
+For CI, add `--min-score` to require a score from 0 through 100. `mutcheck` prints and writes its report before exiting with status 1 when the score is below the threshold. A score is unavailable (and therefore fails a configured threshold) when no mutants are killed or survive.
+
+```powershell
+mutcheck run --project C:\code\orders-service --source internal\pricing\discount.go --min-score 80 --report mutation-report.json
+```
 
 The terminal report shows surviving mutations by default, including the affected source line and its single-change replacement. Add `--verbose` to display every mutant and its outcome. Source context is intentionally excluded from JSON reports.
 
@@ -110,7 +116,7 @@ Timed-out or canceled test runs are terminated as a process tree: Windows uses a
 
 ## GitHub Actions
 
-After publishing this repository at `github.com/AidenBeus/mutcheck` and tagging a semantic release such as `v1.0.1`, another repository can call the reusable workflow:
+After publishing this repository at `github.com/AidenBeus/mutcheck` and tagging this change as `v1.1.0`, another repository can call the reusable workflow:
 
 ```yaml
 name: Mutation testing
@@ -122,14 +128,15 @@ permissions:
 
 jobs:
   mutation-test:
-    uses: AidenBeus/mutcheck/.github/workflows/mutation-test.yml@v1.0.1
+    uses: AidenBeus/mutcheck/.github/workflows/mutation-test.yml@v1.1.0
     with:
       source: internal/pricing/discount.go
       packages: ./internal/pricing
       timeout: 30s
+      min_score: "80"
 ```
 
-The workflow checks out the caller repository, installs the versioned CLI, writes a compact mutation summary to the GitHub Actions run page, and uploads a sanitized JSON report. The job summary includes counts and up to ten surviving mutations; it never includes source context or raw test output. It uses read-only repository permissions and accepts no secrets.
+The workflow checks out the caller repository, installs the versioned CLI, writes a compact mutation summary to the GitHub Actions run page, and uploads a sanitized JSON report. The job summary includes counts and up to ten surviving mutations; it never includes source context or raw test output. It uses read-only repository permissions and accepts no secrets. `min_score` is optional; omit it to keep the current report-only behavior. When it is set, the report and artifact are still generated before a below-threshold run fails.
 
 ### Successful consumer workflow
 

@@ -17,6 +17,11 @@ on:
         default: 30s
         required: false
         type: string
+      min_score:
+        description: Optional minimum mutation score from 0 to 100
+        default: ""
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -32,13 +37,19 @@ jobs:
         with:
           go-version: stable
       - name: Install mutcheck
-        run: go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1
+        run: go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.1.0
       - name: Run mutation testing
         env:
           MUTCHECK_SOURCE: ${{ inputs.source }}
           MUTCHECK_PACKAGES: ${{ inputs.packages }}
           MUTCHECK_TIMEOUT: ${{ inputs.timeout }}
-        run: mutcheck run --source "$MUTCHECK_SOURCE" --packages "$MUTCHECK_PACKAGES" --timeout "$MUTCHECK_TIMEOUT" --report mutation-report.json
+          MUTCHECK_MIN_SCORE: ${{ inputs.min_score }}
+        run: |
+          arguments=(--source "$MUTCHECK_SOURCE" --packages "$MUTCHECK_PACKAGES" --timeout "$MUTCHECK_TIMEOUT" --report mutation-report.json)
+          if [[ -n "$MUTCHECK_MIN_SCORE" ]]; then
+            arguments+=(--min-score "$MUTCHECK_MIN_SCORE")
+          fi
+          mutcheck run "${arguments[@]}"
       - name: Add mutation results to job summary
         if: always() && hashFiles('mutation-report.json') != ''
         run: mutcheck summary --report mutation-report.json >> "$GITHUB_STEP_SUMMARY"
