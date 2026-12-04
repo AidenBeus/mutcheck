@@ -4,8 +4,13 @@ on:
   workflow_call:
     inputs:
       source:
-        description: Go source file relative to the caller repository
+        description: Go source file or package directory relative to the caller repository
         required: true
+        type: string
+      exclude:
+        description: Optional glob for source files to skip when source is a directory
+        default: ""
+        required: false
         type: string
       packages:
         description: Go package pattern to test
@@ -37,10 +42,11 @@ jobs:
         with:
           go-version: stable
       - name: Install mutcheck
-        run: go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.1.0
+        run: go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.2.0
       - name: Run mutation testing
         env:
           MUTCHECK_SOURCE: ${{ inputs.source }}
+          MUTCHECK_EXCLUDE: ${{ inputs.exclude }}
           MUTCHECK_PACKAGES: ${{ inputs.packages }}
           MUTCHECK_TIMEOUT: ${{ inputs.timeout }}
           MUTCHECK_MIN_SCORE: ${{ inputs.min_score }}
@@ -48,6 +54,9 @@ jobs:
           arguments=(--source "$MUTCHECK_SOURCE" --packages "$MUTCHECK_PACKAGES" --timeout "$MUTCHECK_TIMEOUT" --report mutation-report.json)
           if [[ -n "$MUTCHECK_MIN_SCORE" ]]; then
             arguments+=(--min-score "$MUTCHECK_MIN_SCORE")
+          fi
+          if [[ -n "$MUTCHECK_EXCLUDE" ]]; then
+            arguments+=(--exclude "$MUTCHECK_EXCLUDE")
           fi
           mutcheck run "${arguments[@]}"
       - name: Add mutation results to job summary

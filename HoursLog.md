@@ -9,4 +9,5 @@
 | 2026-11-30 | ReadMe updates. | 1 |
 | 2026-11-30 | V1 tags and Github workflow prep. | 2 |
 | 2026-11-30 | Tested calling workflow from another repo. Fixed some bugs. | 3 |
-| 2026-12-02 | Added an optional mutation-score CI gate, precise score reporting, reusable-workflow support, and review-driven CLI/report test coverage. | 2 |
+| 2026-12-02 | Added an optional mutation-score CI gate, precise score reporting, reusable-workflow support, and review-driven CLI/report test coverage. | 3 |
+| 2026-12-03 | V2 update. | 1 |

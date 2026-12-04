@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,6 +50,61 @@ func TestRunStopsWhenBaselineFails(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "baseline tests failed") {
 		t.Fatalf("Run() error = %v; want baseline failure", err)
+	}
+}
+
+func TestRunCombinesConfiguredSourceFiles(t *testing.T) {
+	project := t.TempDir()
+	sources := map[string]string{
+		"go.mod":    "module example.com/multiple\n\ngo 1.24\n",
+		"first.go":  "package sample\n\nfunc First() bool { return true && false }\n",
+		"second.go": "package sample\n\nfunc Second() bool { return false || true }\n",
+	}
+	for name, contents := range sources {
+		if err := os.WriteFile(filepath.Join(project, name), []byte(contents), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	runner := &baselineThenKilledRunner{sources: map[string]string{
+		"first.go":  sources["first.go"],
+		"second.go": sources["second.go"],
+	}}
+	summary, err := (App{runner: runner}).Run(context.Background(), Config{
+		ProjectRoot:    project,
+		SourcePath:     ".",
+		SourcePaths:    []string{"first.go", "second.go"},
+		PackagePattern: "./...",
+		Timeout:        time.Second,
+	})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if runner.calls != 7 {
+		t.Fatalf("runner calls = %d, want baseline plus six mutants", runner.calls)
+	}
+	if summary.Count(domain.StatusKilled) != 6 {
+		t.Fatalf("killed = %d, want 6; results: %#v", summary.Count(domain.StatusKilled), summary.Results)
+	}
+	if got := []string{summary.Results[0].Mutant.ID, summary.Results[1].Mutant.ID, summary.Results[2].Mutant.ID, summary.Results[3].Mutant.ID, summary.Results[4].Mutant.ID, summary.Results[5].Mutant.ID}; strings.Join(got, ",") != "M001,M002,M003,M004,M005,M006" {
+		t.Fatalf("mutant IDs = %q, want M001 through M006", got)
+	}
+	if got := []string{summary.Results[0].Mutant.SourcePath, summary.Results[1].Mutant.SourcePath, summary.Results[2].Mutant.SourcePath, summary.Results[3].Mutant.SourcePath, summary.Results[4].Mutant.SourcePath, summary.Results[5].Mutant.SourcePath}; strings.Join(got, ",") != "first.go,first.go,first.go,second.go,second.go,second.go" {
+		t.Fatalf("mutant source paths = %q, want three results per source", got)
+	}
+	if got := []int{summary.Results[0].Mutant.CandidateIndex, summary.Results[1].Mutant.CandidateIndex, summary.Results[2].Mutant.CandidateIndex, summary.Results[3].Mutant.CandidateIndex, summary.Results[4].Mutant.CandidateIndex, summary.Results[5].Mutant.CandidateIndex}; fmt.Sprint(got) != "[1 2 3 1 2 3]" {
+		t.Fatalf("candidate indexes = %v, want [1 2 3 1 2 3]", got)
+	}
+	if len(runner.workspaceProblems) != 0 {
+		t.Fatalf("mutant workspaces were not isolated: %s", strings.Join(runner.workspaceProblems, "; "))
+	}
+	if got := strings.Join(runner.mutatedSourcePaths, ","); got != "first.go,first.go,first.go,second.go,second.go,second.go" {
+		t.Fatalf("mutated workspace source paths = %q, want one matching source per mutant", got)
+	}
+	for sourcePath, want := range runner.sources {
+		got, err := os.ReadFile(filepath.Join(project, sourcePath))
+		if err != nil || string(got) != want {
+			t.Fatalf("original %s changed or unreadable: %v", sourcePath, err)
+		}
 	}
 }
 
@@ -117,6 +173,39 @@ type fakeRunner struct {
 	workspaceExists bool
 	source          string
 	sourceErr       error
+}
+
+type baselineThenKilledRunner struct {
+	calls              int
+	sources            map[string]string
+	workspaceProblems  []string
+	mutatedSourcePaths []string
+}
+
+func (runner *baselineThenKilledRunner) Run(_ context.Context, directory, _ string) (execution.TestRun, error) {
+	runner.calls++
+	if runner.calls == 1 {
+		return execution.TestRun{}, nil
+	}
+	changed := 0
+	changedPath := ""
+	for sourcePath, original := range runner.sources {
+		contents, err := os.ReadFile(filepath.Join(directory, sourcePath))
+		if err != nil {
+			runner.workspaceProblems = append(runner.workspaceProblems, fmt.Sprintf("read %s: %v", sourcePath, err))
+			continue
+		}
+		if string(contents) != original {
+			changed++
+			changedPath = sourcePath
+		}
+	}
+	if changed != 1 {
+		runner.workspaceProblems = append(runner.workspaceProblems, fmt.Sprintf("changed %d source files", changed))
+	} else {
+		runner.mutatedSourcePaths = append(runner.mutatedSourcePaths, changedPath)
+	}
+	return execution.TestRun{ExitCode: 1, TestFailed: true}, nil
 }
 
 func (runner *fakeRunner) Run(_ context.Context, directory, packagePattern string) (execution.TestRun, error) {

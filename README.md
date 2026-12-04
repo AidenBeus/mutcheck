@@ -31,11 +31,17 @@ go run ./cmd/mutcheck run `
 Once released, install a versioned copy and use it from any Go module:
 
 ```powershell
-go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.1.0
+go install github.com/AidenBeus/mutcheck/cmd/mutcheck@v1.2.0
 mutcheck run --project C:\code\orders-service --source internal\pricing\discount.go --packages ./internal/pricing --timeout 20s --report mutation-report.json
 ```
 
-`--source` must be a `.go` file inside the selected project. `--packages` is passed as one Go package pattern; it defaults to `./...`.
+`--source` accepts either a `.go` file or a directory containing one Go package. Directory selection is non-recursive: it includes ordinary `.go` files in that directory, skips `_test.go` and standard generated files, and runs the baseline once before evaluating all discovered mutants. `--packages` is passed as one Go package pattern; it defaults to `./...`.
+
+Use repeatable `--exclude` globs to skip selected files when `--source` is a directory. Globs match the path relative to the project or its base filename.
+
+```powershell
+mutcheck run --project C:\code\orders-service --source internal\pricing --packages ./internal/pricing --exclude "*_mock.go" --report mutation-report.json
+```
 
 For CI, add `--min-score` to require a score from 0 through 100. `mutcheck` prints and writes its report before exiting with status 1 when the score is below the threshold. A score is unavailable (and therefore fails a configured threshold) when no mutants are killed or survive.
 
@@ -47,7 +53,7 @@ The terminal report shows surviving mutations by default, including the affected
 
 ### Run against another repository
 
-Run the CLI from this repository and point `--project` to the other repository's module root. `--source` is relative to that project, and `--packages` is evaluated from the same project root.
+Run the CLI from this repository and point `--project` to the other repository's module root. `--source` is a file or a single package directory relative to that project, and `--packages` is evaluated from the same project root.
 
 ```powershell
 go run ./cmd/mutcheck run `
@@ -109,14 +115,14 @@ Timed-out or canceled test runs are terminated as a process tree: Windows uses a
 
 ## Limitations
 
-- The MVP analyzes one selected Go source file per run and supports only the operators listed above.
+- The MVP analyzes one selected Go source file or one non-recursive package directory per run and supports only the operators listed above.
 - A surviving mutant can be equivalent to the original behavior; it is a test-suite signal, not proof of a defect.
 - Timeouts, invalid mutants, and execution errors are reported but excluded from the score.
 - The tool is source-isolated, not sandboxed. Test code can still access resources available to the invoking user.
 
 ## GitHub Actions
 
-After publishing this repository at `github.com/AidenBeus/mutcheck` and tagging this change as `v1.1.0`, another repository can call the reusable workflow:
+After publishing this repository at `github.com/AidenBeus/mutcheck` and tagging this change as `v1.2.0`, another repository can call the reusable workflow:
 
 ```yaml
 name: Mutation testing
@@ -128,9 +134,10 @@ permissions:
 
 jobs:
   mutation-test:
-    uses: AidenBeus/mutcheck/.github/workflows/mutation-test.yml@v1.1.0
+    uses: AidenBeus/mutcheck/.github/workflows/mutation-test.yml@v1.2.0
     with:
       source: internal/pricing/discount.go
+      exclude: "*_mock.go"
       packages: ./internal/pricing
       timeout: 30s
       min_score: "80"
